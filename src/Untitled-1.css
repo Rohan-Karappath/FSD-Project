@@ -1,0 +1,8 @@
+/* In App.css */
+.background-container {
+  /* Use the path as if you were starting at the site's domain root */
+  background-image: url('./assets/images/logo192.png'); 
+  background-size: cover;
+  background-position: center;
+  height: 100vh; /* Set a significant height for testing! */
+}
