@@ -1,131 +1,138 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Plus, Trash2, Clock, BookOpen, User, Edit } from 'lucide-react';
+import { Calendar, Plus, Clock, User, MapPin, X, Loader2 } from 'lucide-react';
 
 export default function TimetableView({ user }) {
   const [timetable, setTimetable] = useState([]);
-  const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+
+  // Form state for Faculty/Admin to add new slots
   const [newSlot, setNewSlot] = useState({
-    day: 'Monday',
-    startTime: '',
-    endTime: '',
+    day: 'Monday', 
+    startTime: '', 
+    endTime: '', 
     subject: '',
-    facultyName: user.role === 'FAC' ? user.name : '',
-    room: ''
+    faculty: user?.role === 'FAC' ? user?.name : '', 
+    room: '',
+    department: 'Computer Science' // Default value
   });
 
-  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-
-  useEffect(() => {
-    fetchTimetable();
+  useEffect(() => { 
+    fetchTimetable(); 
   }, []);
 
   const fetchTimetable = async () => {
     try {
       const res = await fetch('http://localhost:5000/api/timetable');
       const data = await res.json();
-      setTimetable(data);
+      // Ensure we have an array
+      setTimetable(Array.isArray(data) ? data : []);
       setLoading(false);
-    } catch (err) {
-      console.error("Error fetching timetable:", err);
-      setLoading(false);
+    } catch (err) { 
+      console.error("Fetch error:", err);
+      setLoading(false); 
     }
   };
 
   const handleAddSlot = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('http://localhost:5000/api/timetable/add', {
+      const res = await fetch('http://localhost:5000/api/timetable', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newSlot)
       });
-      if (res.ok) {
+      if(res.ok) {
         setShowModal(false);
-        fetchTimetable();
-        setNewSlot({ ...newSlot, startTime: '', endTime: '', subject: '', room: '' });
+        fetchTimetable(); // Refresh list
       }
     } catch (err) {
-      alert("Failed to add slot");
+      alert("Failed to save schedule slot");
     }
   };
 
-  const deleteSlot = async (id) => {
-    if (window.confirm("Remove this class from the schedule?")) {
-      await fetch(`http://localhost:5000/api/timetable/${id}`, { method: 'DELETE' });
-      fetchTimetable();
-    }
-  };
+  // --- THE CHANGE: NO FILTERING ---
+  // We simply use the whole timetable array for everyone.
+  const filteredData = timetable; 
 
-  if (loading) return <div className="text-center p-20">Loading Schedule...</div>;
+  if (loading) return (
+    <div className="p-20 text-center">
+      <Loader2 className="animate-spin mx-auto text-blue-600" size={40} />
+      <p className="mt-4 text-slate-400 font-bold uppercase text-[10px] tracking-widest">Loading Academic Schedule...</p>
+    </div>
+  );
 
   return (
-    <div className="fade-in">
-      <div className="flex-between mb-6">
-        <h1 className="flex-gap"><Calendar size={28} className="text-primary" /> Semester Timetable</h1>
-        {user.role === 'FAC' && (
-          <button className="btn-primary flex-gap" onClick={() => setShowModal(true)}>
-            <Plus size={18} /> Add Class Slot
-          </button>
-        )}
-      </div>
+    <div className="animate-fade-in p-2">
+      <header className="mb-8">
+        <h1 className="text-3xl font-black text-slate-800 flex items-center gap-3">
+          <Calendar className="text-blue-600" size={32} /> Academic Schedule
+        </h1>
+        <p className="text-slate-400 font-bold text-[10px] uppercase tracking-widest mt-1">
+          Showing Global Schedule (All Departments)
+        </p>
+      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        {days.map(day => (
-          <div key={day} className="timetable-column">
-            <div className="day-header">{day}</div>
-            <div className="slot-container">
-              {timetable.filter(slot => slot.day === day)
-                .sort((a, b) => a.startTime.localeCompare(b.startTime))
-                .map(slot => (
-                <div key={slot._id} className="glass-effect slot-card mb-3 p-3 relative hover:scale-105 transition-transform">
-                  <div className="text-primary font-bold flex items-center gap-1 mb-1">
-                    <Clock size={14} /> {slot.startTime} - {slot.endTime}
-                  </div>
-                  <div className="font-bold text-slate-800 flex items-center gap-1">
-                    <BookOpen size={14} /> {slot.subject}
-                  </div>
-                  <div className="text-xs opacity-70 flex items-center gap-1">
-                    <User size={12} /> {slot.facultyName}
-                  </div>
-                  <div className="text-xs mt-1 font-mono bg-indigo-50 px-2 py-1 rounded inline-block">
-                    Room: {slot.room}
-                  </div>
-                  
-                  {user.role === 'FAC' && (
-                    <button 
-                      onClick={() => deleteSlot(slot._id)} 
-                      className="absolute top-2 right-2 text-red-400 hover:text-red-600"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </div>
-              ))}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(day => (
+          <div key={day} className="flex flex-col gap-4">
+            <div className="text-center py-2 bg-slate-100 rounded-xl text-blue-800 font-black uppercase text-[10px] tracking-tighter">
+              {day}
             </div>
+            
+            {filteredData.filter(s => s.day === day).length > 0 ? (
+              filteredData.filter(s => s.day === day).map(slot => (
+                <div key={slot._id} className="asset-card border-l-4 border-l-blue-600 p-4 bg-white shadow-sm hover:translate-y-[-2px] transition-all duration-200">
+                  <div className="text-blue-600 font-black text-[10px] mb-2 flex items-center gap-1">
+                    <Clock size={12}/> {slot.startTime} - {slot.endTime}
+                  </div>
+                  <h4 className="font-black text-slate-800 text-sm mb-1 uppercase leading-tight">{slot.subject}</h4>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
+                    <User size={10}/> {slot.faculty}
+                  </div>
+                  <div className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded mt-3 inline-block">
+                    <MapPin size={10} className="inline mr-1"/>{slot.room}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-10 border-2 border-dashed border-slate-100 rounded-2xl text-slate-200 text-[10px] font-black uppercase">
+                No Classes
+              </div>
+            )}
           </div>
         ))}
       </div>
 
-      {/* Faculty Add/Edit Modal */}
+      {/* Faculty/Admin Action Button */}
+      {(user?.role === 'FAC' || user?.role === 'ADM') && (
+        <button 
+          className="btn-primary fixed bottom-10 right-10 flex items-center gap-2 shadow-2xl scale-110" 
+          onClick={() => setShowModal(true)}
+        >
+          <Plus size={20} /> Add Class Slot
+        </button>
+      )}
+
+      {/* Modal */}
       {showModal && (
-        <div className="modal-overlay">
-          <div className="glass-effect modal-content max-w-md w-full p-6">
-            <h2 className="text-xl font-bold mb-4">Add Schedule Slot</h2>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z- flex items-center justify-center p-4">
+          <div className="glass-effect-container max-w-md w-full p-8 bg-white rounded-3xl shadow-2xl relative">
+            <button onClick={() => setShowModal(false)} className="absolute top-4 right-4 text-slate-300 hover:text-slate-600">
+              <X size={24} />
+            </button>
+            <h2 className="text-2xl font-black mb-6 text-slate-800">New Schedule Slot</h2>
             <form onSubmit={handleAddSlot} className="space-y-4">
-              <select className="input-field-alt" required onChange={e => setNewSlot({...newSlot, day: e.target.value})}>
-                {days.map(d => <option key={d} value={d}>{d}</option>)}
+              <select className="w-full p-3 bg-slate-50 rounded-xl border-none font-bold" value={newSlot.day} onChange={e => setNewSlot({...newSlot, day: e.target.value})}>
+                {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(d => <option key={d}>{d}</option>)}
               </select>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="time" className="input-field-alt" required onChange={e => setNewSlot({...newSlot, startTime: e.target.value})} />
-                <input type="time" className="input-field-alt" required onChange={e => setNewSlot({...newSlot, endTime: e.target.value})} />
+              <input placeholder="Subject Name" className="w-full p-3 bg-slate-100 rounded-xl border-none font-bold" onChange={e => setNewSlot({...newSlot, subject: e.target.value})} required />
+              <div className="grid grid-cols-2 gap-4">
+                <input type="time" className="p-3 bg-slate-50 rounded-xl border-none font-bold w-full" onChange={e => setNewSlot({...newSlot, startTime: e.target.value})} required />
+                <input type="time" className="p-3 bg-slate-50 rounded-xl border-none font-bold w-full" onChange={e => setNewSlot({...newSlot, endTime: e.target.value})} required />
               </div>
-              <input placeholder="Subject Name" className="input-field-alt" required onChange={e => setNewSlot({...newSlot, subject: e.target.value})} />
-              <input placeholder="Room Number/Lab" className="input-field-alt" required onChange={e => setNewSlot({...newSlot, room: e.target.value})} />
-              <div className="flex gap-2 pt-4">
-                <button type="button" className="btn-secondary w-full" onClick={() => setShowModal(false)}>Cancel</button>
-                <button type="submit" className="btn-primary w-full">Save Slot</button>
-              </div>
+              <input placeholder="Room / Lab" className="w-full p-3 bg-slate-50 rounded-xl border-none font-bold" onChange={e => setNewSlot({...newSlot, room: e.target.value})} required />
+              <button type="submit" className="btn-primary w-full py-4 mt-4 shadow-lg text-lg">Publish Slot</button>
             </form>
           </div>
         </div>

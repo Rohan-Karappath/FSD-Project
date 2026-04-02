@@ -1,25 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import './App.css'; 
 import { 
   LayoutDashboard, Users, GraduationCap, Library, LogOut, 
-  Shield, BookOpen, Loader, FileBarChart, Monitor, 
-  Calendar, ClipboardList, Lock 
+  BookOpen, Loader, FileBarChart, Monitor, 
+  Calendar, ClipboardList, Lock, Megaphone 
 } from 'lucide-react';
 
-// --- ALL 14 PAGE & COMPONENT IMPORTS ---
+// --- ALL PAGE & COMPONENT IMPORTS ---
 import UnifiedProfile from './pages/UnifiedProfile';
 import StudentRegistry from './pages/StudentRegistry';
 import HRFacultyView from './pages/HRFacultyView';
 import LibraryView from './pages/LibraryView';
-import ExamManagement from './pages/ExamManagement';
 import ReportsView from './pages/ReportsView';
 import ResourceManagement from './pages/ResourceManagement';
 import AdminAttendance from './pages/AdminAttendance';
-import FacultyAttendance from './pages/FacultyAttendance';
 import TimetableView from './pages/TimetableView';
 import PersonalStudent from './pages/PersonalStudent';
 import DashboardView from './pages/DashboardView'; 
 import LoginScreen from './components/LoginScreen';
+import NoticeCreator from './components/NoticeCreator';
+
+// The New Locked Attendance Tracker
+import AttendanceEntry from './pages/AttendanceEntry'; 
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -30,28 +32,43 @@ function App() {
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Global Data Fetching: Restored for HR and Admissions
-  useEffect(() => {
-    if (isLoggedIn && (user?.role === 'ADM' || user?.role === 'FAC')) {
-      setLoading(true);
-      Promise.all([
-        fetch('http://localhost:5000/api/students').then(res => res.json()),
-        fetch('http://localhost:5000/api/faculties').then(res => res.json()),
-        fetch('http://localhost:5000/api/notices').then(res => res.json())
-      ]).then(([sData, fData, nData]) => {
-        setStudents(sData || []);
-        setFaculties(fData || []);
-        setNotices(nData || []);
-        setLoading(false);
-      }).catch(() => setLoading(false));
+  // Global Data Fetching: Wrapped in useCallback for stability
+  const fetchGlobalData = useCallback(async () => {
+    if (!isLoggedIn) return;
+    
+    setLoading(true);
+    try {
+      const base_url = 'http://localhost:5000/api';
+      const [sRes, fRes, nRes] = await Promise.all([
+        fetch(`${base_url}/students`),
+        fetch(`${base_url}/faculties`),
+        fetch(`${base_url}/notices`)
+      ]);
+
+      const sData = await sRes.json();
+      const fData = await fRes.json();
+      const nData = await nRes.json();
+
+      setStudents(Array.isArray(sData) ? sData : []);
+      setFaculties(Array.isArray(fData) ? fData : []);
+      setNotices(Array.isArray(nData) ? nData : []);
+    } catch (err) {
+      console.error("Global Fetch Error:", err);
+    } finally {
+      setLoading(false);
     }
-  }, [isLoggedIn, user]);
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    fetchGlobalData();
+  }, [fetchGlobalData, user?.id]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     const id = e.target.id.value;
     const typedPassword = e.target.password.value;
 
+    // Hardcoded Admin Check
     if (id === 'ADM001' && typedPassword === 'Admin@123') {
       setUser({ id: 'ADM001', name: 'System Admin', role: 'ADM' });
       setIsLoggedIn(true);
@@ -59,50 +76,63 @@ function App() {
     }
 
     try {
-      const sRes = await fetch(`http://localhost:5000/api/students/${id}`);
-      if (sRes.ok) {
-        const sData = await sRes.json();
-        // Check for Rohan K's database password
-        if (typedPassword === sData.password) {
-          const role = (id.startsWith('PAR') || id.startsWith('PRN')) ? 'PARENT' : 'STU';
-          setUser({ ...sData, role });
-          setIsLoggedIn(true);
-          return;
-        }
+      const response = await fetch('http://localhost:5000/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: id, password: typedPassword })
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        setUser(data.user);
+        setIsLoggedIn(true);
+      } else {
+        alert(data.message || "Invalid ID or Password");
       }
-
-      const fRes = await fetch(`http://localhost:5000/api/faculties/${id}`);
-      if (fRes.ok) {
-        const fData = await fRes.json();
-        if (typedPassword === fData.password) {
-          setUser({ ...fData, role: 'FAC' });
-          setIsLoggedIn(true);
-          return;
-        }
-      }
-      alert("Invalid ID or Password");
     } catch (err) {
-      alert("Database connection failed. Please check your server.");
+      alert("Database connection failed. Check your Node server.");
     }
   };
 
   const renderContent = () => {
-    if (loading) return <div className="text-center p-20"><Loader className="animate-spin mx-auto" /></div>;
+    if (loading) return (
+      <div className="flex items-center justify-center h-full">
+        <Loader className="animate-spin text-blue-600" size={48} />
+      </div>
+    );
+    
+    if (!user) return <div className="p-20 text-center font-black">Session Expired. Please Login.</div>;
 
     switch (activeTab) {
-      case 'DASHBOARD': return <DashboardView userRole={user.role} notices={notices} setNotices={setNotices} />;
-      case 'PROFILE': return <UnifiedProfile userData={user} />;
-      case 'ADMISSIONS': return <StudentRegistry students={students} setStudents={setStudents} />;
-      case 'HR': return <HRFacultyView faculties={faculties} setFaculties={setFaculties} />; // Restored
-      case 'ACADEMICS': return <PersonalStudent studentData={user} />;
-      case 'EXAMS': return <ExamManagement students={students} setStudents={setStudents} />;
-      case 'LIBRARY': return <LibraryView user={user} />;
-      case 'FACULTY_ATTENDANCE': return <FacultyAttendance students={students} user={user} />;
-      case 'ATTENDANCE_CONTROL': return <AdminAttendance />; 
-      case 'TIMETABLE': return <TimetableView user={user} />;
-      case 'RESOURCES': return <ResourceManagement user={user} />;
-      case 'REPORTS': return <ReportsView />;
-      default: return <DashboardView userRole={user.role} notices={notices} />;
+      case 'DASHBOARD': 
+        return <DashboardView user={user} userRole={user.role} notices={notices} setNotices={setNotices} />;
+      case 'PROFILE': 
+        return <UnifiedProfile userData={user} hideAcademic={user.role === 'ADM' || user.role === 'FAC'} />;
+      case 'ADMISSIONS': 
+        return <StudentRegistry students={students} setStudents={setStudents} />;
+      case 'HR': 
+        return <HRFacultyView faculties={faculties} setFaculties={setFaculties} />; 
+      case 'ACADEMICS': 
+        return <PersonalStudent studentData={user} />;
+        
+      // --- NEW ATTENDANCE SYSTEM WIRED HERE ---
+      case 'FACULTY_ATTENDANCE': 
+        return <AttendanceEntry students={students} user={user} />;
+        
+      case 'LIBRARY': 
+        return <LibraryView user={user} />;
+      case 'ATTENDANCE_CONTROL': 
+        return <AdminAttendance />; 
+      case 'TIMETABLE': 
+        return <TimetableView user={user} />;
+      case 'RESOURCES': 
+        return <ResourceManagement user={user} />;
+      case 'REPORTS': 
+        return <ReportsView students={students} />;
+      case 'POST_NOTICE': 
+        return <NoticeCreator setNotices={setNotices} />;
+      default: 
+        return <DashboardView user={user} userRole={user.role} notices={notices} setNotices={setNotices} />;
     }
   };
 
@@ -111,13 +141,18 @@ function App() {
   return (
     <div className="erp-layout">
       <header className="erp-header">
-        <div className="flex-gap">
+        <div className="flex-gap items-center">
           <div className="logo-box">E</div>
-          <span className="font-bold text-xl">EDUTRACK ERP</span>
+          <span className="font-bold text-xl uppercase tracking-tighter">EDUTRACK ERP</span>
         </div>
-        <button className="logout-btn" onClick={() => {setIsLoggedIn(false); setUser(null);}}>
-          <LogOut size={18} /> Logout
-        </button>
+        <div className="flex items-center gap-4">
+          <span className="text-[10px] font-black text-slate-400 uppercase bg-slate-100 px-3 py-1 rounded-full">
+            {user?.name || 'User'} ({user?.id || 'N/A'})
+          </span>
+          <button className="logout-btn flex items-center gap-2" onClick={() => {setIsLoggedIn(false); setUser(null);}}>
+            <LogOut size={18} /> Logout
+          </button>
+        </div>
       </header>
 
       <div className="erp-container">
@@ -132,9 +167,11 @@ function App() {
               <button className={`nav-item ${activeTab === 'ADMISSIONS' ? 'active' : ''}`} onClick={() => setActiveTab('ADMISSIONS')}>
                 <GraduationCap size={18}/> Admissions
               </button>
-              {/* HR Faculty Button Restored */}
               <button className={`nav-item ${activeTab === 'HR' ? 'active' : ''}`} onClick={() => setActiveTab('HR')}>
                 <Users size={18}/> HR Faculty
+              </button>
+              <button className={`nav-item ${activeTab === 'RESOURCES' ? 'active' : ''}`} onClick={() => setActiveTab('RESOURCES')}>
+                <Monitor size={18}/> Manage Resources
               </button>
               <button className={`nav-item ${activeTab === 'LIBRARY' ? 'active' : ''}`} onClick={() => setActiveTab('LIBRARY')}>
                 <Library size={18}/> Manage Library
@@ -145,32 +182,53 @@ function App() {
               <button className={`nav-item ${activeTab === 'REPORTS' ? 'active' : ''}`} onClick={() => setActiveTab('REPORTS')}>
                 <FileBarChart size={18}/> Analytics
               </button>
+              <button className={`nav-item ${activeTab === 'POST_NOTICE' ? 'active' : ''}`} onClick={() => setActiveTab('POST_NOTICE')}>
+                <Megaphone size={18}/> Post Notice
+              </button>
             </>
           )}
 
           {user.role === 'FAC' && (
             <>
               <div className="sidebar-label">Faculty Portal</div>
-              <button className="nav-item" onClick={() => setActiveTab('FACULTY_ATTENDANCE')}><ClipboardList size={18}/> Mark Attendance</button>
-              <button className="nav-item" onClick={() => setActiveTab('TIMETABLE')}><Calendar size={18}/> Edit Timetable</button>
-              <button className="nav-item" onClick={() => setActiveTab('RESOURCES')}><Monitor size={18}/> Book Resources</button>
+              <button className={`nav-item ${activeTab === 'FACULTY_ATTENDANCE' ? 'active' : ''}`} onClick={() => setActiveTab('FACULTY_ATTENDANCE')}>
+                <ClipboardList size={18}/> Mark Attendance
+              </button>
+              <button className={`nav-item ${activeTab === 'TIMETABLE' ? 'active' : ''}`} onClick={() => setActiveTab('TIMETABLE')}>
+                <Calendar size={18}/> Edit Timetable
+              </button>
+              <button className={`nav-item ${activeTab === 'RESOURCES' ? 'active' : ''}`} onClick={() => setActiveTab('RESOURCES')}>
+                <Monitor size={18}/> Book Resources
+              </button>
+              <button className={`nav-item ${activeTab === 'LIBRARY' ? 'active' : ''}`} onClick={() => setActiveTab('LIBRARY')}>
+                <Library size={18}/> Digital Library
+              </button>
             </>
           )}
 
           {(user.role === 'STU' || user.role === 'PARENT') && (
             <>
               <div className="sidebar-label">My Space</div>
-              <button className="nav-item" onClick={() => setActiveTab('ACADEMICS')}><BookOpen size={18}/> Performance</button>
-              <button className="nav-item" onClick={() => setActiveTab('TIMETABLE')}><Calendar size={18}/> Class Schedule</button>
+              <button className={`nav-item ${activeTab === 'ACADEMICS' ? 'active' : ''}`} onClick={() => setActiveTab('ACADEMICS')}>
+                <BookOpen size={18}/> Performance
+              </button>
+              <button className={`nav-item ${activeTab === 'TIMETABLE' ? 'active' : ''}`} onClick={() => setActiveTab('TIMETABLE')}>
+                <Calendar size={18}/> Class Schedule
+              </button>
+              <button className={`nav-item ${activeTab === 'LIBRARY' ? 'active' : ''}`} onClick={() => setActiveTab('LIBRARY')}>
+                <Library size={18}/> Campus Library
+              </button>
             </>
           )}
 
           <div className="sidebar-label">General</div>
-          <button className={`nav-item ${activeTab === 'PROFILE' ? 'active' : ''}`} onClick={() => setActiveTab('PROFILE')}><Users size={18}/> My Profile</button>
+          <button className={`nav-item ${activeTab === 'PROFILE' ? 'active' : ''}`} onClick={() => setActiveTab('PROFILE')}>
+            <Users size={18}/> My Profile
+          </button>
         </aside>
 
         <main className="erp-main-content">
-          <div className="glass-effect">
+          <div className="glass-effect-container">
             {renderContent()}
           </div>
         </main>

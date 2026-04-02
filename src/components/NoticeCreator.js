@@ -1,86 +1,73 @@
 import React, { useState } from 'react';
-import { Megaphone, X, Send, Loader } from 'lucide-react';
+import { Megaphone, Send, Loader2 } from 'lucide-react';
 
-export default function NoticeCreator({ isOpen, onClose, onNoticeAdded }) {
-  const [isPosting, setIsPosting] = useState(false);
-  const [formData, setFormData] = useState({
-    title: '', content: '', category: 'General'
-  });
+export default function NoticeCreator({ setNotices }) {
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handlePost = async (e) => {
     e.preventDefault();
-    setIsPosting(true);
+    setLoading(true);
+
     try {
-      const res = await fetch('http://localhost:5000/api/notices/add', {
+      const response = await fetch('http://localhost:5000/api/notices', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({ title, content })
       });
 
-      if (res.ok) {
-        const newNotice = await res.json();
-        onNoticeAdded(newNotice); // Updates the list instantly
-        setFormData({ title: '', content: '', category: 'General' });
-        onClose();
+      if (response.ok) {
+        // Force a global refresh so all portals see the new message
+        const freshData = await fetch('http://localhost:5000/api/notices').then(r => r.json());
+        setNotices(freshData); 
+        
+        setTitle('');
+        setContent('');
+        alert("Success: Notice is now live on all dashboards!");
       }
     } catch (err) {
-      alert("Failed to post announcement.");
+      alert("Database Connection Error");
     } finally {
-      setIsPosting(false);
+      setLoading(false);
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="modal-overlay glass-effect">
-      <div className="modal-content glass-effect p-8 w-full max-w-md scale-in">
-        <div className="flex-between mb-6">
-          <h2 className="flex-gap"><Megaphone size={24} className="text-primary" /> New Announcement</h2>
-          <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full"><X size={20} /></button>
+    <div className="animate-fade-in">
+      <div className="flex items-center gap-4 mb-10">
+        <div className="logo-box"><Megaphone size={20} /></div>
+        <h2 className="text-3xl font-black text-slate-800">Broadcast Notice</h2>
+      </div>
+
+      <form onSubmit={handlePost} className="asset-card">
+        <div className="mb-6">
+          <label className="sidebar-label block mb-2">Announcement Title</label>
+          <input 
+            type="text" 
+            placeholder="e.g. Holiday Notice" 
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required 
+          />
         </div>
 
-        <form onSubmit={handlePost} className="space-y-4">
-          <div>
-            <label className="text-xs opacity-60">Notice Title</label>
-            <input 
-              className="input-field-alt" 
-              placeholder="e.g. Semester Exam Schedule" 
-              required
-              value={formData.title}
-              onChange={e => setFormData({...formData, title: e.target.value})}
-            />
-          </div>
+        <div className="mb-8">
+          <label className="sidebar-label block mb-2">Message Body</label>
+          <textarea 
+            placeholder="Type your message here..." 
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            className="w-full h-40"
+            required 
+          />
+        </div>
 
-          <div>
-            <label className="text-xs opacity-60">Category</label>
-            <select 
-              className="input-field-alt"
-              value={formData.category}
-              onChange={e => setFormData({...formData, category: e.target.value})}
-            >
-              <option value="General">General</option>
-              <option value="Exam">Exam Update</option>
-              <option value="Event">Campus Event</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="text-xs opacity-60">Details</label>
-            <textarea 
-              className="input-field-alt min-h-[100px]" 
-              placeholder="Provide full details here..."
-              required
-              value={formData.content}
-              onChange={e => setFormData({...formData, content: e.target.value})}
-            ></textarea>
-          </div>
-
-          <button type="submit" className="btn-primary w-full py-3 flex-center gap-2" disabled={isPosting}>
-            {isPosting ? <Loader className="animate-spin" /> : <><Send size={18} /> Post to Dashboard</>}
-          </button>
-        </form>
-      </div>
+        <button type="submit" className="btn-primary w-full py-4" disabled={loading}>
+          {loading ? <Loader2 className="animate-spin" /> : <Send size={20} />}
+          {loading ? "Broadcasting..." : "Confirm & Post Notice"}
+        </button>
+      </form>
     </div>
   );
 }

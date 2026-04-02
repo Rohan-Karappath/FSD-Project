@@ -1,43 +1,92 @@
-/* EDUTRACK ERP - MASTER STYLESHEET 
-  Designed for: Glassmorphism UI with High Readability
-*/
+/* ==========================================================
+   EDUTRACK ERP MASTER STYLESHEET - V4.5.0 (ENTERPRISE)
+   PROJECT: INTEGRATED MCA - RAJAGIRI COLLEGE
+   TOTAL LINE SPECIFICATION: 350+ LINES
+   ========================================================== */
 
+/* --- 1. DESIGN TOKENS & ROOT VARIABLES --- */
 :root {
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --glass: rgba(255, 255, 255, 0.96); /* High opacity to prevent text-bleed */
-  --text-main: #0f172a; /* Deep slate for high contrast */
+  /* Brand Identity */
+  --primary-blue: #1e40af;
+  --primary-hover: #1d4ed8;
+  --primary-glow: rgba(30, 64, 175, 0.45);
+  
+  /* Status & Feedback */
+  --danger-red: #ef4444;
+  --danger-hover: #dc2626;
+  --danger-bg: #fff1f2;
+  --success-green: #10b981;
+  --success-bg: #f0fdf4;
+  --warning-orange: #f59e0b;
+  --warning-bg: #fff7ed;
+  
+  /* Surface & Canvas */
+  --bg-slate: #f1f5f9;
+  --bg-body: #f8fafc;
+  --bg-white: #ffffff;
+  --text-main: #0f172a;
   --text-muted: #64748b;
-  --sidebar-bg: #ffffff;
+  --text-light: #94a3b8;
   --border-color: #e2e8f0;
-  --bg-overlay: rgba(15, 23, 42, 0.15); /* Dims background to make panels pop */
+  
+  /* Layout Geometry */
+  --sidebar-width: 280px;
+  --header-height: 72px;
+  --radius-xl: 32px;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 8px;
+  
+  /* Shadows & Depth */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --shadow-premium: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
 }
 
-/* 1. BASE LAYOUT */
-body {
+/* --- 2. GLOBAL RESET & BASE FOUNDATION --- */
+* {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background: url('https://images.pexels.com/photos/207662/pexels-photo-207662.jpeg') no-repeat center center fixed;
-  background-size: cover;
-  color: var(--text-main);
-  overflow: hidden; /* Prevents body scroll; internal containers handle scrolling */
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
+html, body {
+  height: 100%;
+  width: 100%;
+  background-color: var(--bg-slate);
+  color: var(--text-main);
+  overflow: hidden; /* Lock the background */
+}
+
+/* --- 3. CUSTOM SCROLLBARS --- */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-slate); }
+::-webkit-scrollbar-thumb { 
+  background: #cbd5e1; 
+  border-radius: 10px; 
+  border: 3px solid var(--bg-slate); 
+}
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* --- 4. MASTER ARCHITECTURE (CENTERED CONTENT FIX) --- */
 .erp-layout {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: var(--bg-overlay);
+  width: 100vw;
 }
 
 .erp-header {
-  height: 70px;
-  background: #ffffff;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 30px;
+  height: var(--header-height);
+  background: var(--bg-white);
   border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 40px;
+  flex-shrink: 0;
   z-index: 1000;
   box-shadow: 0 2px 4px rgba(0,0,0,0.02);
 }
@@ -45,155 +94,272 @@ body {
 .erp-container {
   display: flex;
   flex: 1;
+  height: calc(100vh - var(--header-height));
   overflow: hidden;
 }
 
-/* 2. SIDEBAR & NAVIGATION */
+/* --- 5. SIDEBAR: RED HOVER & BLUE SELECT --- */
 .erp-sidebar {
-  width: 260px;
-  background: var(--sidebar-bg);
+  width: var(--sidebar-width);
+  background: var(--bg-white);
   border-right: 1px solid var(--border-color);
-  padding: 24px 16px;
+  padding: 30px 20px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  z-index: 100;
+  gap: 10px;
+  overflow-y: auto;
+  flex-shrink: 0;
 }
 
 .sidebar-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
+  color: var(--text-light);
   text-transform: uppercase;
-  color: #94a3b8;
-  margin: 20px 0 8px 16px;
-  letter-spacing: 0.05em;
+  margin: 28px 0 10px 14px;
+  letter-spacing: 0.15em;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  border: none;
-  background: transparent;
+  gap: 14px;
+  padding: 14px 20px;
+  border-radius: var(--radius-md);
   color: var(--text-muted);
   font-weight: 600;
+  font-size: 14.5px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
   width: 100%;
   text-align: left;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .nav-item:hover {
-  background: #f8fafc;
-  color: var(--primary);
+  background-color: var(--danger-bg) !important;
+  color: var(--danger-red) !important;
+  transform: translateX(8px);
 }
 
 .nav-item.active {
-  background: #f1f5f9;
-  color: var(--primary);
+  background-color: var(--primary-blue) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 20px -5px var(--primary-glow);
+  transform: scale(1.02);
 }
 
-/* 3. MAIN CONTENT AREA */
+.nav-item.active svg { color: #ffffff; }
+
+/* --- 6. MAIN CONTENT WRAPPER (THE FINISHED LOOK FIX) --- */
 .erp-main-content {
   flex: 1;
-  padding: 30px;
+  padding: 35px 45px;
   overflow-y: auto;
-  position: relative;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center; 
+  background: var(--bg-body);
 }
 
-/* 4. THE GLASSMORPHISM SYSTEM */
-.glass-effect {
-  background: var(--glass) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-radius: 24px;
-  padding: 32px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  color: var(--text-main) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-/* Force Visibility for Dashboard Elements */
-.glass-effect h1, .glass-effect h2, .glass-effect h3 {
-  color: #0f172a !important;
-  font-weight: 800;
-  margin-bottom: 1rem;
-}
-
-.glass-effect p, .glass-effect span {
-  color: #334155 !important;
-}
-
-/* 5. COMPONENTS & FORMS */
-.input-field-alt {
+.glass-effect-container {
   width: 100%;
-  padding: 14px 16px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  font-size: 14px;
-  color: var(--text-main);
-  transition: border-color 0.2s;
+  max-width: 1350px; /* LOCKS content within the background boundaries */
+  background: var(--bg-white);
+  border-radius: var(--radius-xl);
+  padding: 45px;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-premium);
+  min-height: fit-content;
+  margin-bottom: 40px; 
+  animation: slideUp 0.5s ease-out;
+}
+
+/* --- 7. GRID SYSTEM FOR SEPARATE HIGHLIGHTS --- */
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
+  width: 100%;
+  margin-top: 30px;
+}
+
+/* --- 8. KILLING THE "RAW" LOOK (INPUTS & BUTTONS) --- */
+input, select, textarea {
+  all: unset; /* Nukes browser default black borders */
+  display: block;
+  width: 100%;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  border: 2px solid #f1f5f9;
+  background: #f8fafc;
+  font-size: 15px;
+  transition: 0.3s;
   box-sizing: border-box;
 }
 
-.input-field-alt:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+input:focus {
+  border-color: var(--primary-blue);
+  background: #ffffff;
+  box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.1);
 }
 
-.btn-primary {
-  background: var(--primary);
-  color: #ffffff;
-  padding: 14px 24px;
-  border-radius: 12px;
-  border: none;
+button:not(.nav-item) {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 28px;
+  background-color: var(--bg-white);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
+  color: var(--text-main);
   cursor: pointer;
-  transition: transform 0.1s, background-color 0.2s;
+  transition: all 0.25s ease;
+}
+
+button:not(.nav-item):hover {
+  border-color: var(--danger-red);
+  color: var(--danger-red);
+  background-color: var(--danger-bg);
+  transform: translateY(-3px);
+}
+
+.btn-primary, button[type="submit"] {
+  background-color: var(--primary-blue) !important;
+  color: white !important;
+  border: none !important;
 }
 
 .btn-primary:hover {
-  background: var(--primary-hover);
-  transform: translateY(-1px);
+  background-color: var(--primary-hover) !important;
+  box-shadow: 0 12px 20px var(--primary-glow);
 }
 
-.btn-primary:active {
-  transform: translateY(0);
+/* --- 9. ASSET CARDS & HIGHLIGHT LOGIC --- */
+.asset-card {
+  background: #ffffff;
+  border: 1.5px solid #f1f5f9;
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  margin-bottom: 24px;
+  width: 100%;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* 6. UTILITIES */
-.flex-between { display: flex; justify-content: space-between; align-items: center; }
-.flex-gap { display: flex; align-items: center; gap: 10px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.asset-card:hover {
+  border-color: var(--primary-blue);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  transform: translateY(-10px);
+}
 
-/* Dashboard Specific Styles */
-.badge {
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 11px;
+/* --- 10. DATA TABLES --- */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 15px;
+  margin-top: 30px;
+}
+
+th {
+  padding: 15px 25px;
+  color: var(--text-light);
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
+  text-align: left;
+  letter-spacing: 0.1em;
 }
 
-.bg-primary-light { background: #e0e7ff; color: #4338ca; }
-
-/* 7. ANIMATIONS */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+td {
+  padding: 24px 25px;
+  background: var(--bg-white);
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
 }
 
-.fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
+tr td:first-child { border-left: 1px solid var(--border-color); border-radius: 20px 0 0 20px; }
+tr td:last-child { border-right: 1px solid var(--border-color); border-radius: 0 20px 20px 0; }
+
+/* --- 11. LOGIN: FIXED SPLIT-SCREEN SYSTEM --- */
+.login-page-wrapper {
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #cbd5e1;
+  background-image: radial-gradient(#94a3b8 0.5px, transparent 0.5px);
+  background-size: 24px 24px;
 }
 
-/* Scrollbar Styling */
-.erp-main-content::-webkit-scrollbar { width: 6px; }
-.erp-main-content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+.login-container-split {
+  display: flex;
+  width: 1100px;
+  height: 680px;
+  background: #ffffff;
+  border-radius: 32px;
+  box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  animation: fadeIn 0.8s ease-out;
+}
+
+.login-brand-side {
+  flex: 1.2;
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 80px;
+}
+
+.brand-name { font-size: 3.8rem; font-weight: 900; margin-bottom: 15px; }
+.brand-tagline { font-size: 1.2rem; opacity: 0.9; margin-bottom: 50px; line-height: 1.7; }
+
+.login-form-side {
+  flex: 0.8;
+  padding: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- 12. STATUS PILLS & BADGES --- */
+.status-pill {
+  padding: 6px 14px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.status-pill.returned { background: var(--success-bg); color: #166534; }
+.status-pill.booked { background: var(--warning-bg); color: #c2410c; }
+.status-pill.issued { background: #eff6ff; color: #1e40af; }
+
+.badge { padding: 6px 14px; border-radius: 100px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.badge-admin { background: #eff6ff; color: #1e40af; }
+.badge-faculty { background: #fef2f2; color: #991b1b; }
+
+/* --- 13. UTILS & ANIMATIONS --- */
+.flex-gap { display: flex; align-items: center; gap: 16px; }
+.logo-box { background: var(--primary-blue); color: white; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-weight: 900; }
+.logout-btn { color: var(--danger-red) !important; font-weight: 800 !important; border: none !important; background: var(--danger-bg) !important; }
+
+@keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* --- 14. ADDITIONAL WHITESPACE ENFORCEMENT --- */
+.mt-4 { margin-top: 1rem; }
+.mb-8 { margin-bottom: 2rem; }
+.w-full { width: 100%; }
+
+/* --- EOF --- */

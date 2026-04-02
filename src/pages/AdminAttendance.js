@@ -1,125 +1,124 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Lock, Unlock, Search, Loader, CheckCircle, XCircle } from 'lucide-react';
+import { ShieldCheck, Unlock, Lock, AlertCircle } from 'lucide-react';
 
 export default function AdminAttendance() {
-  const [records, setRecords] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [sessions, setSessions] = useState([]);
+
+  // Fetch all sessions from the database
+  const fetchSessions = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/attendance/all-sessions');
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setSessions(data);
+      }
+    } catch (err) { 
+      console.error("Failed to fetch sessions", err); 
+    }
+  };
 
   useEffect(() => {
-    fetchAttendance();
+    fetchSessions();
   }, []);
 
-  const fetchAttendance = async () => {
+  // Admin approves the unlock
+  const handleApproveUnlock = async (sessionId) => {
+    if (!window.confirm("Are you sure you want to unlock this session for the faculty?")) return;
+
     try {
-      // Fetches all attendance records to check lock status
-      const res = await fetch('http://localhost:5000/api/attendance/all'); 
+      const res = await fetch('http://localhost:5000/api/attendance/admin-unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId })
+      });
       const data = await res.json();
-      setRecords(data);
-      setLoading(false);
-    } catch (err) {
-      console.error("Error fetching attendance:", err);
-      setLoading(false);
-    }
-  };
-
-  const handleUnlock = async (id) => {
-    if (window.confirm("Unlock this record for Faculty correction?")) {
-      try {
-        const res = await fetch(`http://localhost:5000/api/attendance/unlock/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' }
-        });
-        
-        if (res.ok) {
-          alert("Record Unlocked successfully.");
-          fetchAttendance(); // Refresh list to show updated status
-        }
-      } catch (err) {
-        alert("Failed to unlock record.");
+      if (data.success) {
+        alert("Success! Session is now unlocked.");
+        fetchSessions(); // Refresh the list instantly
       }
+    } catch (err) { 
+      alert("Network error while unlocking."); 
     }
   };
 
-  const filteredRecords = records.filter(r => 
-    r.studentName.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    r.studentId.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  if (loading) return <div className="text-center p-20"><Loader className="animate-spin mx-auto" /></div>;
+  // Separate the sessions into "Pending Requests" and "Standard History"
+  const pendingRequests = sessions.filter(s => s.unlockRequested);
+  const otherSessions = sessions.filter(s => !s.unlockRequested);
 
   return (
-    <div className="fade-in">
-      <div className="flex-between mb-6">
-        <h1 className="flex-gap">
-          <Shield size={28} className="text-primary" /> Attendance Control Center
+    <div className="p-8 max-w-5xl mx-auto">
+      <div className="bg-white rounded-[35px] p-8 shadow-sm border border-slate-100 space-y-8">
+        
+        <h1 className="text-3xl font-black text-slate-800 flex items-center gap-3">
+          <ShieldCheck className="text-blue-600" size={36} /> Attendance Control
         </h1>
-        <div className="relative w-64">
-          <Search className="absolute left-3 top-3 text-slate-400" size={16} />
-          <input 
-            type="text" 
-            placeholder="Search Student..." 
-            className="input-field-alt pl-10"
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
 
-      <div className="glass-effect">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="border-b border-slate-200">
-              <th className="py-4 px-2">Student</th>
-              <th className="py-4 px-2">Date</th>
-              <th className="py-4 px-2">Status</th>
-              <th className="py-4 px-2">Marked By</th>
-              <th className="py-4 px-2">Lock Status</th>
-              <th className="py-4 px-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredRecords.map((record) => (
-              <tr key={record._id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
-                <td className="py-4 px-2">
-                  <div className="font-bold">{record.studentName}</div>
-                  <div className="text-xs opacity-60">{record.studentId}</div>
-                </td>
-                <td className="py-4 px-2">{new Date(record.date).toLocaleDateString()}</td>
-                <td className="py-4 px-2">
-                  <span className={`badge ${record.status === 'Present' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {record.status === 'Present' ? <CheckCircle size={12} className="inline mr-1"/> : <XCircle size={12} className="inline mr-1"/>}
-                    {record.status}
-                  </span>
-                </td>
-                <td className="py-4 px-2 text-sm">{record.markedBy}</td>
-                <td className="py-4 px-2">
-                  {record.isLocked ? (
-                    <span className="flex items-center gap-1 text-red-600 font-semibold text-xs">
-                      <Lock size={14} /> LOCKED
+        {/* SECTION 1: PENDING UNLOCK REQUESTS */}
+        <div>
+          <h2 className="text-xl font-bold text-slate-700 flex items-center gap-2 mb-4">
+            <AlertCircle className="text-orange-500" /> Pending Unlock Requests ({pendingRequests.length})
+          </h2>
+          
+          {pendingRequests.length === 0 ? (
+            <div className="p-6 bg-slate-50 rounded-2xl text-center text-slate-400 font-bold border border-slate-100">
+              No faculty unlock requests pending. All clear!
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {pendingRequests.map(session => (
+                <div key={session._id} className="p-5 bg-orange-50 border border-orange-200 rounded-2xl flex justify-between items-center shadow-sm">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="bg-orange-200 text-orange-800 text-[10px] font-black px-2 py-1 rounded-md uppercase tracking-wider">Unlock Requested</span>
+                      <span className="font-bold text-slate-800">{session.date}</span>
+                    </div>
+                    <p className="font-black text-lg text-slate-800">{session.subject}</p>
+                    <p className="text-sm text-slate-500 font-bold">{session.semester} • {session.records.length} Students</p>
+                  </div>
+                  
+                  <button 
+                    onClick={() => handleApproveUnlock(session._id)}
+                    className="flex items-center gap-2 bg-orange-500 text-white px-6 py-3 rounded-xl font-bold shadow-md hover:bg-orange-600 transition-all active:scale-95"
+                  >
+                    <Unlock size={18} /> Approve Unlock
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* SECTION 2: ATTENDANCE HISTORY (Read-Only) */}
+        <div className="pt-8 border-t border-slate-100">
+          <h2 className="text-xl font-bold text-slate-700 mb-4">Recent Attendance History</h2>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {otherSessions.map(session => (
+              <div key={session._id} className="p-5 bg-slate-50 border border-slate-100 rounded-2xl flex justify-between items-center">
+                <div>
+                  <p className="font-bold text-slate-800">{session.subject}</p>
+                  <p className="text-xs font-bold text-slate-400">{session.date} • {session.semester}</p>
+                </div>
+                <div>
+                  {session.isLocked ? (
+                    <span className="flex items-center gap-1 text-xs font-bold text-slate-500 bg-slate-200 px-3 py-1 rounded-lg">
+                      <Lock size={12} /> Locked
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1 text-green-600 font-semibold text-xs">
-                      <Unlock size={14} /> OPEN
+                    <span className="flex items-center gap-1 text-xs font-bold text-green-600 bg-green-100 px-3 py-1 rounded-lg">
+                      <Unlock size={12} /> Unlocked
                     </span>
                   )}
-                </td>
-                <td className="py-4 px-2">
-                  {record.isLocked && (
-                    <button 
-                      onClick={() => handleUnlock(record._id)}
-                      className="btn-primary py-1 px-3 text-xs flex items-center gap-1"
-                    >
-                      <Unlock size={14} /> Unlock
-                    </button>
-                  )}
-                </td>
-              </tr>
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
-        {filteredRecords.length === 0 && (
-          <div className="text-center py-10 opacity-50">No attendance records found.</div>
-        )}
+            
+            {otherSessions.length === 0 && (
+              <p className="text-slate-400 font-bold col-span-2">No attendance history found.</p>
+            )}
+          </div>
+        </div>
+
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const noticeSchema = new mongoose.Schema({
   title: { 
     type: String, 
-    required: true 
+    default: "General Update" // Changed to default to prevent validation errors
   },
   content: { 
     type: String, 
@@ -18,7 +18,7 @@ const noticeSchema = new mongoose.Schema({
     enum: ['Exam', 'Event', 'General'], 
     default: 'General' 
   },
-  date: { 
+  createdAt: { // Renamed from 'date' to 'createdAt' to match DashboardView.js
     type: Date, 
     default: Date.now 
   }
